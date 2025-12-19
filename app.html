@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Maths AR:Explorer</title>
+
+  <link rel="stylesheet" href="style.css">
+
+  <style>
+    html, body {height:100%;margin:0;padding:0;font-family:"Arial", sans-serif;background:#000;color:#dffaff;}
+    .app { display:flex; gap:16px; padding:16px; min-height:100vh; align-items:flex-start; justify-content:center; }
+    .stage { position:relative; width:100%; max-width:1000px; height:60vh; min-height:320px; background:#020202; border-radius:12px; overflow:hidden; border:2px solid #00eaff; }
+    video { width:100%; height:100%; object-fit:cover; transform: scaleX(-1); background:#000; }
+    canvas.overlay { position:absolute; left:0; top:0; width:100%; height:100%; pointer-events:none; }
+    .panel { width:340px; min-width:260px; background:#030b15; padding:18px; border-radius:12px; border:2px solid #8b00ff; }
+    h2 { text-align:center; color:#00eaff; margin-bottom:8px; }
+
+    .btn {
+      margin-top:12px;
+      width:100%;
+      padding:12px;
+      font-size:16px;
+      background:#8b00ff;
+      color:white;
+      border:none;
+      border-radius:10px;
+      cursor:pointer;
+      box-shadow:0 0 20px rgba(139,0,255,0.4);
+    }
+  </style>
+</head>
+
+<body>
+
+<div class="christmas-lights" id="lights"></div>
+
+<button id="gameBtn">Game Mode 🎮</button>
+<button id="kidsBtn">Kids Mode 🧸</button>
+<button id="rateBtn">⭐ Rate</button>
+
+<!-- ✅ START CAMERA BUTTON (ADDED) -->
+<button id="startCameraBtn" class="btn">📷 Start Camera</button>
+
+<div class="app">
+  <div class="stage">
+    <video id="video" autoplay playsinline muted></video>
+    <canvas id="overlay" class="overlay"></canvas>
+  </div>
+
+  <div class="panel">
+    <h2 id="title">AR Fractions (Neon)</h2>
+    <p><b>Object:</b> <span id="objName">—</span></p>
+    <p><b>Confidence:</b> <span id="conf">—</span></p>
+    <p><b>Fraction:</b> <span id="fraction">—</span></p>
+    <p><b>Percentage:</b> <span id="percent">—</span></p>
+
+    <button id="creatorBtn" class="btn">Creators</button>
+    <button id="speakBtn" class="btn">🔊 Speak Explanation</button>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@3.21.0/dist/tf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd@2.2.2/dist/coco-ssd.min.js"></script>
+
+<script>
+const video = document.getElementById("video");
+const overlay = document.getElementById("overlay");
+const ctx = overlay.getContext("2d");
+const startCameraBtn = document.getElementById("startCameraBtn");
+
+let model = null;
+
+// 🎥 CAMERA
+async function startCamera(){
+  const stream = await navigator.mediaDevices.getUserMedia({
+    video: { facingMode: "environment" }
+  });
+  video.srcObject = stream;
+  await video.play();
+  overlay.width = video.videoWidth;
+  overlay.height = video.videoHeight;
+}
+
+// 🤖 MODEL
+async function loadModelAndStart(){
+  model = await cocoSsd.load();
+  detectFrame();
+}
+
+async function detectFrame(){
+  const predictions = await model.detect(video);
+  ctx.clearRect(0,0,overlay.width,overlay.height);
+
+  predictions.forEach(p=>{
+    ctx.strokeStyle="#00eaff";
+    ctx.lineWidth=3;
+    ctx.strokeRect(...p.bbox);
+  });
+
+  requestAnimationFrame(detectFrame);
+}
+
+// ✅ BUTTON CLICK STARTS CAMERA (IMPORTANT)
+startCameraBtn.addEventListener("click", async () => {
+  startCameraBtn.style.display = "none";
+  await startCamera();
+  await loadModelAndStart();
+});
+</script>
+
+</body>
+</html>
+<script>
+window.addEventListener("load", async () => {
+  try {
+    await startCamera();
+    await loadModelAndStart();
+  } catch (e) {
+    alert("Please allow camera permission");
+    console.error(e);
+  }
+});
+</script>
